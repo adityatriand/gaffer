@@ -1,0 +1,36 @@
+{
+  "name": "gaffer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "type-check": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "dev:app": "tauri dev",
+    "clean:app": "rm -rf dist node_modules/.vite src-tauri/target",
+    "build:app": "tauri build",
+    "build:app:fresh": "npm run clean:app && tauri build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.13",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "typescript": "~5.6.2",
+    "vite": "^6.0.3",
+    "vitest": "^3.2.4",
+    "vue-tsc": "^2.1.10"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Offline football club manager desktop (Tauri + Vue)"
+}

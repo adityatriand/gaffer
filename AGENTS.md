@@ -1,40 +1,93 @@
-# Gaffer — Agent guide
+# Gaffer — guide for coding agents
 
-Offline football club manager. Tauri 2 + Vue 3 + Pinia. Simulation engine is **TypeScript** (`src/engine/`). This is a standalone desktop app — do not add server-side or external service dependencies.
+This file is for AI coding agents and humans contributing. Read [README.md](README.md) (what the app does) and [CONTRIBUTING.md](CONTRIBUTING.md) (setup, build) first.
 
-## Verify after changes
+## What this project is
 
-```bash
-nvm use 22   # Node >= 22
-npm test
-npm run type-check
+An offline football club manager for the desktop. Tauri 2 (Rust, SQLite) with a Vue 3 + Pinia UI; the simulation engine is TypeScript in `src/engine/`.
+
+- Standalone desktop app: no server-side code, no external services, no network calls.
+- Desktop only: no localStorage or web fallback. Data goes to SQLite through Tauri.
+- Clubs are fictional. Do not scrape Transfermarkt and do not call this "Football Manager".
+
+## Structure
+
+```
+src/
+  engine/          Game logic, pure TypeScript (match sim, league, cups, transfers, club ops)
+  engine/__tests__ Vitest unit tests for the engine
+  features/        One folder per screen (office, squad, tactics, match, transfers, ...)
+  components/      Shared UI (Modal, ComboBox, ConfirmDialog, briefing and inbox modals)
+  store/           Pinia stores (saveStore.ts, uiStore.ts)
+  lib/ipc/         The only place that calls Tauri invoke (saves.ts, settings.ts)
+  i18n/            UI strings (messages.ts) and advice copy
+  data/seed/       Club catalog seed (clubs.json)
+  router/          Vue Router routes
+  styles/          Global CSS (base.css)
+src-tauri/
+  src/commands/    Tauri commands (saves.rs, settings.rs)
+  src/db/          SQLite: catalog.sqlite + saves/{uuid}.sqlite
+  tauri.conf.json  App config (name, identifier, version)
 ```
 
-For Rust/SQLite/IPC changes:
+## Commands
 
 ```bash
-cd src-tauri && cargo test
-# or
-npm run dev:app
+nvm use 22          # Node 22 or newer
+npm install
+npm run dev:app     # run the desktop app (Tauri + Vite)
 ```
 
-## Rules
+Before a pull request, these must pass:
 
-- Game logic lives in `src/engine/` (pure TS, unit-tested). UI must not invent match/league rules inline.
-- Live matches: `src/engine/liveMatch.ts` (`startLiveMatch` → `tickLiveMinute` → dead-ball / HT / extra time → `finishLiveMatch`). No pause. Subs apply at dead ball or HT. Instant batch sim stays in `simulateMatchday`.
-- Tactics board: `Club.formation` + `Club.tactics` (mentality, press, width, tempo, captain/PK/FK/corner, optional `slotXY`). Shapes in `src/engine/tactics.ts`. Match attack/defence uses `formationModifier`.
-- Talk to disk only via `src/lib/ipc/` → Tauri `invoke`.
-- Desktop only: no localStorage/web fallback. UI forms use `src/components/ComboBox.vue`, not native `<select>`.
-- Mongo-style: SQLite columns are `snake_case`; TS UI types are `camelCase`.
-- Feature UI under `src/features/{home,office,squad,tactics,match,history,league,cups,transfers,stadium,finances,sponsorship,marketing,nutrition,staff}/`. Club hub cards live on Office (Home). Assistant brief opens from the topbar `i` button (`AssistantBriefModal`). Department heads are hired only on Staff (10 candidates per desk, market refreshes every Advance day; no ability stars). Left rail is grouped: Office · Pitch · Comp · Market · Club.
-- Club departments (stadium / cash / sponsor / promo / diet) live in `src/engine/clubOps.ts`. Transfers (windows, buy / loan / trade, negotiate, incoming AI bids) live in `src/engine/transfers.ts`. Proposals (approve / reject / counter) + daily world sim: `src/engine/worldSim.ts`. Post-match evaluation archive: `GameState.matchReports` (all user matches, History rail) via `src/engine/matchReport.ts`. League-wide generated results: `GameState.roundResults`.
-- League size defaults to 20 Premier (`LEAGUE_SIZE`). New game picks a league (`LEAGUES`: Premier 20 / Championship 16 / Islands 8). Odd numbers get a bye each matchday. Season roll: `startNextSeason` replaces the bottom N (`relegationSpotsFor`) from the catalog reserve; the user club is never dropped.
-- **Cups** (`competitions.ts`, `cups.ts`): each league runs a domestic knockout + continental invitational. Names are generated per save (Pearl Shield, Tide Circuit, etc.) — not FA Cup / Champions League. Foreign catalog clubs join continental ties as guests (`guestClubIds`, excluded from the league table). Brackets advance when a round completes. Cup ties use `scheduledDay` on `Fixture`; league uses `competitionId: "league"`.
-- Ground works (`stadiumPolicy.ts`): ticket ±15, stand expansion, and TG upgrades only in summer (day ≤21), winter break (168–196), or after the season. Stadium capacity has a reputation ceiling; TG max level is 8. Live subs cannot re-enter once taken off (`subbedOffIds`).
-- Transfer market free agents spawn when the calendar advances (`spawnMarketPlayers`). Shirt brands and extra kitchens spawn the same way (`spawnDeskMarkets` on `sponsorMarket` / `dietMarket`). Sponsor and promo deals are **inbound** (`spawnIncomingCommercials`) and **outbound** (`proposeSponsorship` / `proposeMarketing`). The gaffer can accept, reject, or re-negotiate inbound files (`renegotiateProposal`). Inbound files lapse if ignored. Each successful **Advance day** opens a briefing modal (`buildDayBriefing`: happened / to-do / news).
-- UI language: English or Bahasa Indonesia (`src/i18n/messages.ts`). Persist `locale` in catalog SQLite `settings` (not localStorage). Restart the Tauri app after adding Rust settings commands.
+```bash
+npm test            # Vitest engine tests
+npm run type-check  # vue-tsc
+```
 
-## Rust entry
+For Rust, SQLite or IPC changes also run `cd src-tauri && cargo test`, and check the change in `npm run dev:app`. Restart the Tauri app after adding Rust settings commands.
 
-- Commands: `src-tauri/src/commands/`
-- SQLite: `src-tauri/src/db/` (`catalog.sqlite` + `saves/{uuid}.sqlite`)
+## Conventions and patterns
+
+- Game rules live in `src/engine/` (pure TS, unit-tested). The UI must not invent match or league rules inline. New engine logic gets a test in `src/engine/__tests__/`.
+- Randomness in the engine is seeded and deterministic (`src/engine/rng.ts`, Mulberry32). Do not use `Math.random` in engine code.
+- Disk access only through `src/lib/ipc/` → Tauri `invoke`. Stores (`src/store/saveStore.ts`) call the IPC modules; components call stores.
+- Naming: SQLite columns are `snake_case`; TypeScript types are `camelCase`. Vue pages are `PascalCase` files (`TransferPage.vue`).
+- Feature UI goes under `src/features/{home,office,squad,tactics,match,history,league,cups,transfers,stadium,finances,sponsorship,marketing,nutrition,staff}/`. Club hub cards live on Office (Home). The assistant brief opens from the topbar `i` button (`AssistantBriefModal`). The left rail is grouped: Office · Pitch · Comp · Market · Club.
+- Forms use `src/components/ComboBox.vue`, not a native `<select>`.
+- UI text goes through `ui.t("key")` with strings in `src/i18n/messages.ts`, in English and Bahasa Indonesia. The `locale` is saved in catalog SQLite `settings`, not localStorage.
+
+Engine facts to keep intact:
+
+- Live matches: `src/engine/liveMatch.ts` (`startLiveMatch` → `tickLiveMinute` → dead-ball / HT / extra time → `finishLiveMatch`). No pause. Subs apply at a dead ball or half time and cannot re-enter once taken off (`subbedOffIds`). Instant batch sim stays in `simulateMatchday`.
+- Tactics: `Club.formation` + `Club.tactics` (mentality, press, width, tempo, captain/PK/FK/corner, optional `slotXY`). Shapes in `src/engine/tactics.ts`; match attack/defence uses `formationModifier`.
+- Club departments (stadium, cash, sponsor, promo, diet): `src/engine/clubOps.ts`. Transfers (windows, buy / loan / trade, negotiate, incoming AI bids): `src/engine/transfers.ts`. Proposals (approve / reject / counter) and the daily world sim: `src/engine/worldSim.ts`.
+- Match reports: `GameState.matchReports` (all user matches, History rail) via `src/engine/matchReport.ts`. League-wide generated results: `GameState.roundResults`.
+- League size defaults to 20 (`LEAGUE_SIZE`). New game picks a league (`LEAGUES`: Premier 20 / Championship 16 / Islands 8). Odd numbers get a bye each matchday. Season roll: `startNextSeason` replaces the bottom N (`relegationSpotsFor`) from the catalog reserve; the user club is never dropped.
+- Cups (`competitions.ts`, `cups.ts`): each league runs a domestic knockout and a continental invitational. Names are generated per save, never real competition names. Foreign catalog clubs join continental ties as guests (`guestClubIds`, excluded from the league table). Cup ties use `scheduledDay` on `Fixture`; the league uses `competitionId: "league"`.
+- Ground works (`stadiumPolicy.ts`): ticket ±15, stand expansion and training ground upgrades only in summer (day ≤21), the winter break (168–196) or after the season. Capacity has a reputation ceiling; training ground max level is 8.
+- Department heads are hired only on Staff (10 candidates per desk, market refreshes every Advance day, no ability stars).
+- Markets spawn when the calendar advances: free agents (`spawnMarketPlayers`), shirt brands and kitchens (`spawnDeskMarkets`). Sponsor and promo deals are inbound (`spawnIncomingCommercials`) and outbound (`proposeSponsorship` / `proposeMarketing`); inbound files can be renegotiated (`renegotiateProposal`) and lapse if ignored. Each Advance day opens a briefing (`buildDayBriefing`).
+
+## Do and don't
+
+- Keep it offline and desktop-only. No new network calls, servers or analytics.
+- No new dependencies without a reason in the pull request.
+- Never commit build output (`dist/`, `src-tauri/target/`), `node_modules/`, `.env` files, keys or local save data.
+- Don't bump versions or edit the version in `package.json` / `tauri.conf.json`.
+- Keep changes small and focused; don't reformat unrelated code.
+- Comment only the why the code cannot show.
+
+## Branches and commits
+
+- Branch from `master`: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`, `refactor/<short-name>`, `chore/<short-name>`. Lowercase, hyphens.
+- Commit messages: `type: summary` with types `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `chore`. Lowercase type, plain-English summary, 72 characters or fewer, no trailing period. One logical change per commit; an optional body explains why.
+- Never bump the version in a pull request.
+
+## Pull requests
+
+Target `master`. Keep them small and focused. Describe what changed, why, and how you checked it. Add screenshots for UI changes. `npm test` and `npm run type-check` must pass.
+
+## Releases
+
+Maintainer only. There is no release process documented yet; see [CONTRIBUTING.md](CONTRIBUTING.md) for building the app locally.

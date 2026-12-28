@@ -1,64 +1,86 @@
-# Gaffer
+<p align="center"><img src="src-tauri/icons/icon.png" alt="Gaffer" width="128" /></p>
 
-Offline desktop football **club manager** (not a player career, not “Football Manager”). You are the gaffer: squad, tactics, matchdays, league table. Runs fully offline.
+<h1 align="center">Gaffer</h1>
 
-## Stack
+<p align="center">An offline football club manager for your desktop.</p>
 
-- **Tauri 2** + **Vue 3** + **Pinia** + **Vue Router** (same desktop pattern as `apps/event-checkin-offline`)
-- **TypeScript simulation engine** (`src/engine/`)
-- **SQLite** saves (Tauri desktop only — no web/localStorage mode)
+<p align="center">
 
-## Run
+![Version](https://img.shields.io/badge/version-0.1.0-2ea44f)
+![Platform](https://img.shields.io/badge/platform-macOS-1b1b2f?logo=apple&logoColor=white)
+![Offline](https://img.shields.io/badge/works-100%25%20offline-2ea44f)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
-```bash
-cd explores/gaffer
-nvm use 22
-npm install
-npm run dev:app
-```
+</p>
 
-Browser `npm run dev` is only the Vite helper used by Tauri. Opening it in Chrome shows a “Desktop only” gate.
+You are the gaffer: you run the club, not a single player. Pick a squad, set the tactics, watch matchdays play out minute by minute, and keep the books balanced across the season. Everything runs on your computer, with no account and no internet connection.
 
-Vite uses port **1422** so it does not clash with event-checkin-offline (1420).
+## Screenshots
 
-```bash
-npm test
-npm run type-check
-```
+<!-- TODO: add screenshots to docs/screenshots/ -->
 
-## How to play
+![Office](docs/screenshots/office.png)
+*The office: advance the calendar and reach every club department.*
 
-1. **New game** — pick a league (Premier / Championship / Islands) and a club from the careers modal.
-2. **Office** — advance the calendar. Matchdays fall on days 7, 14, 21, …
-3. **Tactics** — formation (4-3-3 / 4-4-2 / 3-5-2) + starting XI.
-4. **Match** — live minute-by-minute sim (score, possession, shots, cards). Pause to **substitute** (5 max) or **change formation**. Injury/red pauses automatically. Other clubs’ games sim after full time. “Skip match” still sims all 90' in one go.
-5. After full time you get a **match evaluation** card (stats, MOTM, ratings, analysis) plus full commentary and recent history — not just the log.
-6. **League** — table updates after every matchday.
-7. **Transfers** — buy / loan / trade during the summer and winter windows. Free agents spawn as you advance the calendar.
-8. **Ground / Cash / Sponsor / Promo / Diet** — dedicated menus for stadium, books, sponsorship, marketing campaigns, and nutrition. Club hub links them all.
-9. Home matches pay gate money (marketing can lift fill). Wages, sponsors, and kitchen cost settle weekly.
+![Live match](docs/screenshots/match.png)
+*A live match with score, possession, shots and commentary.*
 
-## Saves
+![League table](docs/screenshots/league.png)
+*The league table after a matchday.*
 
-Desktop: `{appData}/gaffer/catalog.sqlite` + `saves/{id}.sqlite`  
-macOS typically: `~/Library/Application Support/com.gaffer.app/`
+## Download
 
-Schema includes `clubs`, `players`, `fixtures`, `news`, `match_events`, plus `sponsorships` / `marketing` tables. New TS fields (`lastMatchReport`, ledger, nutrition, marketing boost) persist via `state_json` without a Rust migration.
+<!-- TODO: no release is published yet; update this section after the first release. -->
 
-## Roadmap
+Get the latest version from the [Releases page](https://github.com/adityatriand/gaffer/releases/latest).
 
-**Shipped** — new game, office, squad, tactics, live + skip match, **post-match evaluation**, table, save/load, transfers (windows, buy/loan/trade, spawned free agents), stadium / finances / sponsorship / marketing / nutrition desks.
+| Platform | File |
+| :---- | :---- |
+| macOS | `.dmg` |
 
-**Next**
+## Features
 
-- Weekly training focus (not just facilities + diet)
-- Transfer windows with buy / loan / trade, negotiation, and incoming AI bids
-- Multi-league / cups
-- Youth intake
-- Richer match model
+### Running the club
 
-## License / names
+- Start a new game in one of three leagues (Archipelago Premier, Nusantara Championship, Coral Islands League) and pick your club.
+- Advance the calendar from the office. Each day opens a short briefing: what happened, what to do, and the news.
+- Hire department heads on the Staff page.
+- Manage the ground (ticket prices, stand expansion, training ground upgrades), the club's cash, sponsorship deals, marketing campaigns and the players' diet. Wages, sponsors and kitchen costs settle weekly; home matches bring in gate money.
+- Accept, reject or renegotiate incoming sponsor and marketing offers, or make your own proposals.
 
-[MIT](LICENSE) © 2026 Aditya Tri Ananda. Contributions are accepted under the same license.
+### Tactics and matches
 
-Fictional clubs by default. Do not scrape Transfermarkt. Do not call this “Football Manager”.
+- Choose from nine formations, set mentality, pressing, width and tempo, and pick your captain and set-piece takers.
+- Watch matches live, minute by minute. Make up to five substitutions or change formation at a dead ball or half time.
+- Skip a match if you only want the result.
+- After full time you get a match evaluation: stats, man of the match, player ratings, analysis and full commentary. Past reports stay in History.
+
+### Competitions
+
+- League table updated after every matchday, with relegation at the end of the season.
+- A domestic cup and a continental invitational each season, with fictional names generated for every save.
+
+### Transfers
+
+- Buy, loan or trade players during the summer and winter windows.
+- New free agents appear as the calendar moves on, and other clubs make bids for your players.
+
+### Language
+
+- English or Bahasa Indonesia.
+
+## Your data
+
+Gaffer is a desktop app and works fully offline. Saves are SQLite files in the app's data folder; on macOS that is `~/Library/Application Support/com.gaffer.app/`. Nothing is sent anywhere.
+
+## Names
+
+Clubs are fictional by default. Gaffer does not scrape Transfermarkt and is not "Football Manager".
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Aditya Tri Ananda.

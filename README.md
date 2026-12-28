@@ -59,4 +59,6 @@ Schema includes `clubs`, `players`, `fixtures`, `news`, `match_events`, plus `sp
 
 ## License / names
 
+[MIT](LICENSE) © 2026 Aditya Tri Ananda. Contributions are accepted under the same license.
+
 Fictional clubs by default. Do not scrape Transfermarkt. Do not call this “Football Manager”.

@@ -6,7 +6,9 @@ import InboxModal from "./components/InboxModal.vue";
 import DayBriefingModal from "./components/DayBriefingModal.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 import LanguageSwitch from "./components/LanguageSwitch.vue";
+import UpdateButton from "./components/UpdateButton.vue";
 import ToastHost from "./components/ToastHost.vue";
+import SplashScreen from "./components/SplashScreen.vue";
 import { assistantBrief, pendingProposals } from "./engine";
 import { isHome } from "./engine/calendar";
 import { isTauri } from "./lib/tauri";
@@ -247,7 +249,10 @@ async function nextSeason() {
       </header>
       <header v-else class="topbar topbar--lobby">
         <strong class="topbar__wordmark">Gaffer</strong>
-        <LanguageSwitch />
+        <div class="topbar__meta">
+          <UpdateButton v-if="desktop" />
+          <LanguageSwitch />
+        </div>
       </header>
       <main class="workspace__main">
         <RouterView />
@@ -258,5 +263,6 @@ async function nextSeason() {
     <DayBriefingModal />
     <ConfirmDialog />
     <ToastHost />
+    <SplashScreen />
   </div>
 </template>

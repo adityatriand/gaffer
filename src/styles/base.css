@@ -222,7 +222,7 @@ select {
   gap: 1rem;
 }
 
-.topbar--lobby .lang-switch {
+.topbar--lobby .topbar__meta {
   margin-left: auto;
 }
 

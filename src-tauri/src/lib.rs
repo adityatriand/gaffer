@@ -1,5 +1,6 @@
 mod commands;
 mod db;
+mod update;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -13,6 +14,8 @@ pub fn run() {
             commands::saves::delete_save,
             commands::settings::get_setting,
             commands::settings::set_setting,
+            update::check_update,
+            update::install_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

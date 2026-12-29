@@ -1,4 +1,5 @@
 import clubsSeed from "../data/seed/clubs.json";
+import { BALANCE_VERSION, DIFFICULTY, type Difficulty } from "./difficulty";
 import { normalizeLeagueClub, clubToSeed } from "./clubGrowth";
 import { seedDeskMarkets } from "./clubOps";
 import { buildSeasonCompetitions } from "./cups";
@@ -139,10 +140,10 @@ export function clubFromSeed(seed: ClubSeed, formation: Formation = "4-3-3"): Cl
   };
 }
 
-export function makePlayer(rng: () => number, club: ClubSeed, index: number, season = 1): Player {
+export function makePlayer(rng: () => number, club: ClubSeed, index: number, season = 1, bias = 0): Player {
   const position = POSITION_PLAN[index] ?? "MF";
   const age = randInt(rng, 18, 34);
-  const attrs = generateAttributes(rng, position, age, club.reputation);
+  const attrs = generateAttributes(rng, position, age, club.reputation, bias);
   return assignContract(
     {
       id: `${club.id}-p${index + 1}`,
@@ -165,9 +166,10 @@ export function makePlayer(rng: () => number, club: ClubSeed, index: number, sea
   );
 }
 
-export function buildSquad(saveId: string, seed: ClubSeed, formation: Formation, season = 1): Player[] {
+/** `bias` tilts computer squads by difficulty (see DIFFICULTY.aiBias); the user's squad always uses 0. */
+export function buildSquad(saveId: string, seed: ClubSeed, formation: Formation, season = 1, bias = 0): Player[] {
   const rng = mulberry32(hashString(`${saveId}:${seed.id}:squad`));
-  const squad = POSITION_PLAN.map((_, i) => makePlayer(rng, seed, i, season));
+  const squad = POSITION_PLAN.map((_, i) => makePlayer(rng, seed, i, season, bias));
   return assignClubShirts(applyFormation(squad, seed.id, formation), seed.id);
 }
 
@@ -178,8 +180,11 @@ export function createNewGame(input: {
   saveId?: string;
   formation?: Formation;
   leagueId?: string;
+  difficulty?: Difficulty;
 }): GameState {
   const clubSeed = catalogClub(input.userClubId);
+  const difficulty = input.difficulty ?? "normal";
+  const aiBias = DIFFICULTY[difficulty].aiBias;
   if (!clubSeed) throw new Error(`Unknown club: ${input.userClubId}`);
 
   const saveId = input.saveId ?? crypto.randomUUID();
@@ -197,7 +202,7 @@ export function createNewGame(input: {
 
   let players: Player[] = [];
   for (const club of clubs) {
-    players = players.concat(buildSquad(saveId, clubToSeed(club), club.formation));
+    players = players.concat(buildSquad(saveId, clubToSeed(club), club.formation, 1, club.id === input.userClubId ? 0 : aiBias));
   }
 
   const fixtures = roundRobinFixtures(clubs.map((c) => c.id), 1);
@@ -219,6 +224,8 @@ export function createNewGame(input: {
   return primeCommercialInbox({
     saveId,
     saveName,
+    difficulty,
+    balanceVersion: BALANCE_VERSION,
     managerName: input.managerName.trim() || "Gaffer",
     userClubId: input.userClubId,
     season: 1,

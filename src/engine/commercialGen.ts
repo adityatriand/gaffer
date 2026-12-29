@@ -7,6 +7,9 @@ const BRAND_STEMS = [
   "Coconut", "Night", "Palm", "Saffron", "Jade", "Storm", "Delta", "Horizon",
 ];
 
+// Template figures predate the rebalance; squads now cost ~60% as much, so sponsors pay in proportion.
+export const SPONSOR_PAY_SCALE = 0.6;
+
 const SECTOR_TEMPLATES: { sector: string; slot: SponsorSlot; suffix: string[]; weekly: number; days: number; minRep: number }[] = [
   { sector: "Travel", slot: "banner", suffix: ["Air", "Airways", "Lines", "Ferry"], weekly: 25000, days: 84, minRep: 40 },
   { sector: "Travel", slot: "shirt", suffix: ["Air", "Airways", "Express"], weekly: 72000, days: 112, minRep: 62 },
@@ -63,7 +66,7 @@ export function generateSponsorOffer(
   return {
     key: `${saveId}-br-${tag}-${slug(name)}`,
     name,
-    weeklyIncome: Math.round(tmpl.weekly * (0.88 + rng() * 0.24)),
+    weeklyIncome: Math.round(tmpl.weekly * SPONSOR_PAY_SCALE * (0.88 + rng() * 0.24)),
     days: tmpl.days,
     minRep: tmpl.minRep,
     sector: tmpl.sector,

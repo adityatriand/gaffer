@@ -4,6 +4,7 @@ import { assignShirtOnJoin } from "./shirtNumbers";
 import { makePlayer } from "./seed";
 import { adviseTransferDeal, assistantRiskReport, dismissRejectedDeal, openTransferDeals, SQUAD_MAX, TRANSFER_OPEN_MAX, userSquadSize, windowSigningMax, windowSigningsUsed } from "./staff";
 import { applyFormation } from "./tactics";
+import { overall } from "./ratings";
 import { hashString, mulberry32, pick, randInt } from "./rng";
 import type { GameState, Player, TransferDeal, TransferKind } from "./types";
 
@@ -698,11 +699,57 @@ function pruneFreeAgents(state: GameState): GameState {
   return { ...state, players: state.players.filter((p) => !drop.has(p.id)) };
 }
 
+/**
+ * Computer clubs shop once per window (on its last day): each club in credit signs the best free agent
+ * it can afford who beats its weakest starter in that position. Fee = 25% of value, plus the usual wage.
+ */
+export function aiSignings(state: GameState): GameState {
+  const guests = new Set(state.guestClubIds ?? []);
+  let players = state.players;
+  let clubs = state.clubs;
+  const signed: string[] = [];
+  for (const club of state.clubs) {
+    if (club.id === state.userClubId || guests.has(club.id) || club.balance <= 0) continue;
+    const starters = players.filter((p) => p.clubId === club.id && p.isStarter);
+    const weakest = [...starters].sort((a, b) => overall(a) - overall(b))[0];
+    if (!weakest) continue;
+    const fee = (p: Player) => Math.round(p.value * 0.25);
+    const target = players
+      .filter((p) => p.clubId === "free-agent" && p.position === weakest.position && overall(p) > overall(weakest))
+      .filter((p) => fee(p) <= club.balance * 0.4)
+      .sort((a, b) => overall(b) - overall(a))[0];
+    if (!target) continue;
+    players = players.map((p) =>
+      p.id === target.id
+        ? { ...p, clubId: club.id, isStarter: true, squadOrder: weakest.squadOrder }
+        : p.id === weakest.id
+          ? { ...p, isStarter: false }
+          : p,
+    );
+    players = assignShirtOnJoin(players, target.id, club.id);
+    clubs = clubs.map((c) => (c.id === club.id ? { ...c, balance: c.balance - fee(target) } : c));
+    signed.push(`${club.shortName}: ${target.name}`);
+  }
+  if (!signed.length) return state;
+  return {
+    ...state,
+    players,
+    clubs,
+    news: prependNews(state.news, {
+      id: `${state.saveId}-ai-sign-${state.day}`,
+      day: state.day,
+      title: "Around the league: deadline signings",
+      body: signed.join(" · "),
+    }),
+  };
+}
+
 export function processTransferDay(state: GameState, day: number): GameState {
   let next = returnDueLoans({ ...state, day }, day);
   next = settleDueTransfers(next, day);
   if (!isTransferWindowOpen(next)) next = expireOpenDeals(next);
   else next = generateIncomingOffers(next, mulberry32(hashString(`${next.saveId}:inoffers:${day}`)));
+  if (transferWindow(next).endDay === day) next = aiSignings(next);
   return spawnMarketPlayers(next, day);
 }
 

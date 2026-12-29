@@ -27,3 +27,4 @@ export * from "./cups";
 export * from "./clubGrowth";
 export * from "./headToHead";
 export * from "./rewards";
+export * from "./difficulty";

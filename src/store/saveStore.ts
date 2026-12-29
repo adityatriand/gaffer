@@ -55,6 +55,7 @@ import {
   type StaffAdvice,
   type StaffDesk,
   type TeamTactics,
+  type Difficulty,
 } from "../engine";
 import * as savesApi from "../lib/ipc/saves";
 
@@ -99,6 +100,7 @@ export const useSaveStore = defineStore("save", () => {
     saveName?: string;
     formation?: Formation;
     leagueId?: string;
+    difficulty?: Difficulty;
   }): Promise<void> {
     busy.value = true;
     error.value = null;

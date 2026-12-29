@@ -359,8 +359,8 @@ export function resolveMinute(input: {
     const pressure = ratio / (1 + ratio * 0.55);
     const ball = 0.5 + ballShare * 0.95;
     const venue = isHome ? 1.01 : 1;
-    const parity = ratio < 0.85 ? 1.2 : ratio > 1.4 ? 0.88 : 1;
-    return clamp(0.06 * pressure * ball * venue * parity, 0.022, 0.105);
+    const parity = ratio < 0.85 ? 1.05 : 1;
+    return clamp(0.073 * pressure * ball * venue * parity, 0.022, 0.13);
   };
 
   const tryChance = (
@@ -381,8 +381,12 @@ export function resolveMinute(input: {
       ? preferredTaker(usable, attackClub.tactics?.penaltyId, usable)
       : pickAttacker(rng, usable);
     const shotQual = currentAbility(shooter) / 20 + rng() * 0.32;
-    const wall = 0.04 + defClub.reputation / 900;
-    const gkQual = (gk ? currentAbility(gk) : 8) / 20 + rng() * 0.28 + wall;
+    // Chance an on-target shot beats the keeper: ~30% at parity, shifted by the shooter/keeper gap.
+    const goalChance = clamp(
+      0.3 + (currentAbility(shooter) - (gk ? currentAbility(gk) : 8)) * 0.035 - (defClub.reputation - 55) / 1000,
+      0.08,
+      0.55,
+    );
     const delta = isHome ? homeDelta : awayDelta;
     delta.shots += 1;
     playerStats = bumpPlayer(playerStats, shooter.id, { shots: 1 });
@@ -425,7 +429,7 @@ export function resolveMinute(input: {
       playerId: shooter.id,
       text: `${minute}' ${shooter.name} shoots for ${attackClub.shortName}`,
     });
-    if (shotQual > gkQual + 0.14) {
+    if (rng() < goalChance) {
       if (isHome) homeGoals += 1;
       else awayGoals += 1;
       playerStats = bumpPlayer(playerStats, shooter.id, { goals: 1 });

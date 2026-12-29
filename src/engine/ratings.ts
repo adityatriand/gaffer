@@ -77,6 +77,8 @@ export function generateAttributes(
   position: Position,
   age: number,
   reputation: number,
+  /** Difficulty tilt for computer clubs: −1 easy, 0 normal, +1 hard. */
+  bias = 0,
 ): Pick<
   Player,
   | "pace"
@@ -91,17 +93,18 @@ export function generateAttributes(
   | "value"
   | "wage"
 > {
-  const base = 8 + Math.round(reputation / 20) + randInt(rng, 0, 4);
+  // Mid-table squads land around CA 11 so there is real room between clubs and to grow.
+  const base = 5 + Math.round(reputation / 20) + randInt(rng, 0, 3) + bias;
   const peak = age <= 24 ? 2 : age >= 32 ? -2 : 0;
   const roll = (bias: number) => clamp(base + peak + bias + randInt(rng, -3, 3), 1, 20);
 
   let pace = roll(position === "FW" || position === "DF" ? 2 : 0);
-  let shooting = roll(position === "FW" ? 4 : position === "MF" ? 1 : -4);
+  let shooting = roll(position === "FW" ? 3 : position === "MF" ? 1 : -4);
   let passing = roll(position === "MF" ? 4 : 0);
   let dribbling = roll(position === "FW" || position === "MF" ? 3 : -2);
-  let defending = roll(position === "DF" ? 5 : position === "MF" ? 1 : -4);
+  let defending = roll(position === "DF" ? 3 : position === "MF" ? 1 : -4);
   let physical = roll(position === "DF" || position === "GK" ? 3 : 1);
-  let goalkeeping = roll(position === "GK" ? 8 : -8);
+  let goalkeeping = roll(position === "GK" ? 4 : -8);
 
   if (position !== "GK") goalkeeping = clamp(goalkeeping, 1, 8);
   if (position === "GK") {

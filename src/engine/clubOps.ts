@@ -1,4 +1,5 @@
 import { hydrateMatchHistory } from "./matchReport";
+import { rebalanceLegacy } from "./difficulty";
 import { isLeagueFixture } from "./fixtures";
 import { LEAGUE_COMPETITION_ID, migrateCupCompetitionId, refreshGeneratedCupNames } from "./competitions";
 import { buildSeasonCompetitions } from "./cups";
@@ -69,7 +70,8 @@ export function clubDefaults(club: Club): Required<
   };
 }
 
-export function normalizeState(state: GameState): GameState {
+export function normalizeState(input: GameState): GameState {
+  const state = rebalanceLegacy(input);
   const desks = seedDeskMarkets(state.saveId, state.day);
   const sponsorCatalog = state.sponsorCatalog ?? desks.sponsorCatalog;
   const promoCatalog = state.promoCatalog ?? desks.promoCatalog;

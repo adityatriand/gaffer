@@ -5,9 +5,11 @@ import { applySeasonPrizes } from "./rewards";
 import { clubFromSeed, buildSquad, catalogClub, CATALOG_CLUBS, relegationSpotsFor, type ClubSeed } from "./seed";
 import { roundRobinFixtures } from "./fixtures";
 import { leagueTable } from "./league";
-import { hashString, mulberry32 } from "./rng";
+import { hashString, mulberry32, randInt } from "./rng";
+import { overall } from "./ratings";
+import { difficultyOf } from "./difficulty";
 import { returnDueLoans } from "./transfers";
-import type { GameState, LeagueRow } from "./types";
+import type { GameState, LeagueRow, Player } from "./types";
 
 export function relegatedClubIds(table: LeagueRow[], userClubId: string, count?: number): string[] {
   const spots = count ?? 3;
@@ -19,6 +21,26 @@ export function relegatedClubIds(table: LeagueRow[], userClubId: string, count?:
     out.push(row.clubId);
   }
   return out;
+}
+
+const OUTFIELD = ["pace", "shooting", "passing", "dribbling", "defending", "physical"] as const;
+
+/** A year older for every club: under-24s grow toward potential, 31+ lose pace and physicality. */
+export function developPlayers(players: Player[], saveId: string, season: number): Player[] {
+  const rng = mulberry32(hashString(`${saveId}:dev:${season}`));
+  return players.map((p) => {
+    if (p.clubId === "free-agent") return p;
+    const next: Player = { ...p, age: p.age + 1 };
+    if (p.age < 24 && overall(p) < p.potential) {
+      const keys = p.position === "GK" ? (["goalkeeping", "physical"] as const) : OUTFIELD;
+      for (const key of keys) next[key] = Math.min(20, next[key] + randInt(rng, 0, 1));
+    }
+    if (p.age >= 31) {
+      next.pace = Math.max(1, next.pace - randInt(rng, 1, 2));
+      next.physical = Math.max(1, next.physical - randInt(rng, 1, 2));
+    }
+    return next;
+  });
 }
 
 export function startNextSeason(state: GameState): GameState {
@@ -60,11 +82,11 @@ export function startNextSeason(state: GameState): GameState {
         balance: 500000,
       };
     const club = normalizeLeagueClub(clubFromSeed(seed), cleared.leagueId, cleared.saveId);
-    players = players.concat(buildSquad(cleared.saveId, clubToSeed(club), club.formation, nextSeason));
+    players = players.concat(buildSquad(cleared.saveId, clubToSeed(club), club.formation, nextSeason, difficultyOf(cleared).aiBias));
     return club;
   });
 
-  players = players.map((p) => ({ ...p, merchUnits: 0, merchIncome: 0 }));
+  players = developPlayers(players, cleared.saveId, cleared.season).map((p) => ({ ...p, merchUnits: 0, merchIncome: 0 }));
 
   const leagueClubs = [...staying, ...promotedClubs];
   const leagueFixtures = roundRobinFixtures(leagueClubs.map((c) => c.id), nextSeason);

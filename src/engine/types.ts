@@ -348,6 +348,10 @@ export type GameState = {
   guestClubIds?: string[];
   /** Advice cards the gaffer passed on (hidden until the ask itself changes). */
   dismissedAdvice?: string[];
+  /** Missing on old saves → "normal". */
+  difficulty?: "easy" | "normal" | "hard";
+  /** See BALANCE_VERSION; missing means a pre-rebalance save that needs rescaling on load. */
+  balanceVersion?: number;
 };
 
 export type TransferKind = "buy" | "loan" | "trade";

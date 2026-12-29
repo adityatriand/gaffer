@@ -55,7 +55,7 @@ export function listedWeeklyForSlot(offer: Pick<SponsorOffer, "weeklyIncome">, s
 }
 
 export function fairWeeklyForSlot(reputation: number, slot: SponsorSlot): number {
-  return Math.round((40000 + reputation * 450) * SPONSOR_SLOT_PAY[slot]);
+  return Math.round((25000 + reputation * 450) * SPONSOR_SLOT_PAY[slot]);
 }
 
 export function dealsOnSlot(state: GameState, slot: SponsorSlot): SponsorshipDeal[] {

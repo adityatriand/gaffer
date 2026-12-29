@@ -1,4 +1,5 @@
 import { clubDefaults, nutritionMeta, prependNews, pushLedger, settleMerch } from "./clubOps";
+import { difficultyOf } from "./difficulty";
 import { DAILY_MERCH_MULTIPLIER } from "./merch";
 import { refreshStaffMarket, staffWageBill } from "./staff";
 import { buildDayBriefing, type DayBriefing } from "./briefing";
@@ -31,6 +32,8 @@ export function seasonFinished(state: GameState): boolean {
 export type AdvanceResult =
   | { ok: true; state: GameState; briefing: DayBriefing; reason?: string }
   | { ok: false; reason: "needs_match" | "season_over"; state: GameState };
+
+const AI_COMMERCIAL_SHARE = 0.15;
 
 export function advanceDay(state: GameState): AdvanceResult {
   let working = state;
@@ -98,16 +101,20 @@ export function advanceDay(state: GameState): AdvanceResult {
         .filter((p) => p.clubId === club.id)
         .reduce((sum, p) => sum + p.wage, 0);
       const staffPay = club.id === working.userClubId ? staffWageBill(working) : 0;
-      return { ...club, balance: club.balance - wages - staffPay };
+      // Computer clubs have no sponsor desk; a commercial stand-in keeps them able to trade.
+      const commercial = club.id === working.userClubId ? 0 : Math.round(wages * AI_COMMERCIAL_SHARE * difficultyOf(working).aiIncome);
+      return { ...club, balance: club.balance - wages - staffPay + commercial };
     });
     const user = clubs.find((c) => c.id === working.userClubId)!;
     const wages = players
       .filter((p) => p.clubId === working.userClubId)
       .reduce((sum, p) => sum + p.wage, 0);
     const staffPay = staffWageBill(working);
-    const sponsorPay = sponsorships
-      .filter((s) => s.clubId === working.userClubId && s.isActive)
-      .reduce((sum, s) => sum + s.weeklyIncome, 0);
+    const sponsorPay = Math.round(
+      sponsorships
+        .filter((s) => s.clubId === working.userClubId && s.isActive)
+        .reduce((sum, s) => sum + s.weeklyIncome, 0) * difficultyOf(working).userSponsor,
+    );
     const nutCost = nutritionMeta(user.nutritionPlan, working).weeklyCost;
     clubs = clubs.map((c) =>
       c.id === user.id ? { ...c, balance: c.balance + sponsorPay - nutCost } : c,

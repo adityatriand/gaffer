@@ -13,7 +13,9 @@
     "dev:app": "tauri dev",
     "clean:app": "rm -rf dist node_modules/.vite src-tauri/target",
     "build:app": "tauri build",
-    "build:app:fresh": "npm run clean:app && tauri build"
+    "build:app:fresh": "npm run clean:app && tauri build",
+    "version:bump": "node scripts/bump-version.mjs",
+    "release": "node scripts/release.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

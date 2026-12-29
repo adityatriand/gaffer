@@ -23,8 +23,11 @@ export type ToastItem = {
   kind: ToastKind;
 };
 
+export type Theme = "light" | "dark" | "system";
+
 export const useUiStore = defineStore("ui", () => {
   const locale = ref<Locale>("en");
+  const theme = ref<Theme>("light");
   const localeOptions = LOCALES.map((l) => ({ value: l.value, label: l.label }));
   const confirmAsk = ref<ConfirmAsk | null>(null);
   const toasts = ref<ToastItem[]>([]);
@@ -46,6 +49,32 @@ export const useUiStore = defineStore("ui", () => {
       }
     } catch {
       /* keep default */
+    }
+  }
+
+  function applyTheme(next: Theme) {
+    theme.value = next;
+    document.documentElement.dataset.theme = next;
+  }
+
+  async function loadTheme(): Promise<void> {
+    applyTheme("light");
+    if (!isTauri()) return;
+    try {
+      const saved = await settingsApi.getSetting("theme");
+      if (saved === "light" || saved === "dark" || saved === "system") applyTheme(saved);
+    } catch {
+      /* keep default */
+    }
+  }
+
+  async function setTheme(next: Theme): Promise<void> {
+    applyTheme(next);
+    if (!isTauri()) return;
+    try {
+      await settingsApi.setSetting("theme", next);
+    } catch {
+      /* ignore */
     }
   }
 
@@ -119,6 +148,9 @@ export const useUiStore = defineStore("ui", () => {
     adviceText,
     loadLocale,
     setLocale,
+    theme,
+    loadTheme,
+    setTheme,
     confirmAsk,
     toasts,
     confirm,

@@ -79,7 +79,6 @@ function dayLabel(n: number) {
 
 <template>
   <section v-if="save.state" class="league-page cups-page">
-    <h1 class="page-title">{{ ui.t("cups.title") }}</h1>
     <p class="lede">{{ ui.t("cups.lede") }}</p>
 
     <div v-if="!cups.length" class="card">

@@ -353,7 +353,6 @@ onBeforeUnmount(() => {
     <header class="office__head">
       <div>
         <p class="office__kicker">{{ ui.t("tactics.kicker") }}</p>
-        <h1 class="page-title">{{ ui.t("tactics.title") }}</h1>
       </div>
       <div class="office__actions">
         <button class="btn secondary" type="button" @click="resetShape">{{ ui.t("tactics.reset") }}</button>

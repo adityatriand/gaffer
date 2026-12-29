@@ -77,7 +77,6 @@ function closeModal() {
     <header class="office__head">
       <div>
         <p class="office__kicker">{{ ui.t("history.archive") }}</p>
-        <h1 class="page-title">{{ ui.t("history.title") }}</h1>
       </div>
       <p class="lede" style="margin: 0">
         {{ ui.t("history.record", { n: record.n, w: record.w, d: record.d, l: record.l }) }}

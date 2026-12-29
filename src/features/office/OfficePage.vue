@@ -133,12 +133,6 @@ function barClass(n: number) {
 
 <template>
   <section v-if="save.state && club" class="office">
-    <header class="office__head">
-      <div>
-        <p class="office__kicker">{{ ui.t("office.seasonDay", { season: save.state.season, day: save.state.day }) }}</p>
-        <h1 class="page-title">{{ club.name }}</h1>
-      </div>
-    </header>
     <p v-if="save.error" class="error">{{ save.error }}</p>
 
     <div class="office__kpis">
@@ -162,52 +156,6 @@ function barClass(n: number) {
         <span>{{ ui.t("office.reputation") }}</span>
         <strong>{{ club.reputation }}</strong>
         <em>{{ ui.t("office.sponsorsKitchen", { n: sponsors, kitchen }) }}</em>
-      </RouterLink>
-    </div>
-
-    <div class="grid grid-2 office__hub">
-      <RouterLink class="card hub-card" to="/stadium">
-        <h2>{{ ui.t("ground.title") }}</h2>
-        <div class="stat-row"><span>{{ ui.t("club.capacity") }}</span><strong>{{ club.stadiumCapacity.toLocaleString() }}</strong></div>
-        <div class="stat-row"><span>{{ ui.t("club.ticket") }}</span><strong>{{ money(club.ticketPrice) }}</strong></div>
-        <div class="stat-row"><span>{{ ui.t("club.training") }}</span><strong>Lv {{ club.trainingGroundLevel }}</strong></div>
-        <p class="hub-card__go">{{ ui.t("club.goGround") }}</p>
-      </RouterLink>
-      <RouterLink class="card hub-card" to="/finances">
-        <h2>{{ ui.t("cash.title") }}</h2>
-        <div class="stat-row"><span>{{ ui.t("club.balance") }}</span><strong>{{ money(club.balance) }}</strong></div>
-        <div class="stat-row"><span>{{ ui.t("club.wages") }}</span><strong>{{ money(wages) }}</strong></div>
-        <p class="hub-card__go">{{ ui.t("club.goCash") }}</p>
-      </RouterLink>
-      <RouterLink class="card hub-card" to="/sponsorship">
-        <h2>{{ ui.t("sponsor.title") }}</h2>
-        <div class="stat-row"><span>{{ ui.t("club.deals") }}</span><strong>{{ sponsors }}</strong></div>
-        <p class="hub-card__go">{{ ui.t("club.goSponsor") }}</p>
-      </RouterLink>
-      <RouterLink class="card hub-card" to="/marketing">
-        <h2>{{ ui.t("promo.title") }}</h2>
-        <div class="stat-row">
-          <span>{{ ui.t("club.campaign") }}</span>
-          <strong v-if="club.marketingBoostDays">+{{ club.marketingBoostPct }}% · {{ club.marketingBoostDays }}d</strong>
-          <strong v-else>{{ ui.t("common.idle") }}</strong>
-        </div>
-        <p class="hub-card__go">{{ ui.t("club.goPromo") }}</p>
-      </RouterLink>
-      <RouterLink class="card hub-card" to="/nutrition">
-        <h2>{{ ui.t("diet.title") }}</h2>
-        <div class="stat-row"><span>{{ ui.t("club.plan") }}</span><strong>{{ kitchen }}</strong></div>
-        <p class="hub-card__go">{{ ui.t("club.goDiet") }}</p>
-      </RouterLink>
-      <RouterLink class="card hub-card" to="/staff">
-        <h2>{{ ui.t("staffPage.title") }}</h2>
-        <div class="stat-row"><span>{{ ui.t("club.wages") }}</span><strong>{{ money(wages) }}</strong></div>
-        <p class="lede" style="margin: 0">{{ ui.t("staffPage.hubLede") }}</p>
-        <p class="hub-card__go">{{ ui.t("club.goStaff") }}</p>
-      </RouterLink>
-      <RouterLink class="card hub-card" to="/transfers">
-        <h2>{{ ui.t("xfer.title") }}</h2>
-        <p class="lede" style="margin: 0">{{ ui.t("club.xferLede") }}</p>
-        <p class="hub-card__go">{{ ui.t("club.goXfer") }}</p>
       </RouterLink>
     </div>
 

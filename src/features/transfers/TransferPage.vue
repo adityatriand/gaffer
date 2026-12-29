@@ -282,7 +282,6 @@ function attr(p: Player, key: (typeof COMPARE_KEYS)[number]) {
 
 <template>
   <section v-if="save.state && save.userClub" class="xfer-page">
-    <h1 class="page-title">{{ ui.t("xfer.title") }}</h1>
     <p class="lede">
       {{ ui.t("xfer.lede") }}
     </p>

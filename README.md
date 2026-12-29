@@ -1,4 +1,4 @@
-<p align="center"><img src="src-tauri/icons/icon.png" alt="Gaffer" width="128" /></p>
+<p align="center"><img src="docs/brand/icon.svg" alt="Gaffer" width="128" /></p>
 
 <h1 align="center">Gaffer</h1>
 
@@ -8,7 +8,7 @@
 
 ![Version](https://img.shields.io/badge/version-0.1.0-2ea44f)
 ![Platform](https://img.shields.io/badge/platform-macOS-1b1b2f?logo=apple&logoColor=white)
-![Offline](https://img.shields.io/badge/works-100%25%20offline-2ea44f)
+![Offline](https://img.shields.io/badge/works-offline-2ea44f)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 </p>
@@ -30,9 +30,7 @@ You are the gaffer: you run the club, not a single player. Pick a squad, set the
 
 ## Download
 
-<!-- TODO: no release is published yet; update this section after the first release. -->
-
-Get the latest version from the [Releases page](https://github.com/adityatriand/gaffer/releases/latest).
+**[Download Gaffer for macOS](https://drive.google.com/drive/folders/1sFPk6-O9lsDFuY2gYhjojtKUT4NXDkAr)** (Google Drive folder; get `Gaffer-macos-aarch64.dmg`, for Apple Silicon). Once installed, **Check for updates** on the start screen keeps it current.
 
 | Platform | File |
 | :---- | :---- |
@@ -71,7 +69,7 @@ Get the latest version from the [Releases page](https://github.com/adityatriand/
 
 ## Your data
 
-Gaffer is a desktop app and works fully offline. Saves are SQLite files in the app's data folder; on macOS that is `~/Library/Application Support/com.gaffer.app/`. Nothing is sent anywhere.
+Gaffer is a desktop app and plays fully offline. Saves are SQLite files in the app's data folder; on macOS that is `~/Library/Application Support/com.gaffer.app/`. The only time it goes online is when you press **Check for updates**, which reads a small version file from a public Google Drive folder. Nothing about you or your saves is sent.
 
 ## Names
 

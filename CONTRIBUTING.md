@@ -43,6 +43,24 @@ npm run build:app         # tauri build
 npm run build:app:fresh   # clean dist, Vite cache and Rust target, then build
 ```
 
+The app icons in `src-tauri/icons/` are exported from `docs/brand/icon.svg` with `npx tauri icon`; change the SVG, never the PNGs.
+
+## Release
+
+> [!NOTE]
+> Maintainer only. Publishing needs write access to this repository and the Google Drive folder that serves updates. Contributors don't need this section.
+
+Installed copies update themselves: **Check for updates** reads `version.txt` from the public "Gaffer updates" Drive folder, downloads `Gaffer-macos-aarch64.dmg`, replaces `/Applications/Gaffer.app` and reopens it (`src-tauri/src/update.rs`). `version.txt` is the version on the first line, then `macos-aarch64=<Drive file id of the DMG>`.
+
+```bash
+npm run release                # bump the patch, commit, push, build the DMG, upload with rclone, write version.txt
+npm run release -- minor       # bump the minor (or major) instead
+npm run release -- --manual    # same through the build, then put the DMG and a ready version.txt in ~/Downloads
+npm run release -- --finish    # after a manual upload: write version.txt with rclone, then delete release/
+```
+
+The bump (`scripts/bump-version.mjs`) updates `package.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock` and the README badge, and commits `Bump to x.y.z.`. The rclone remote is named `gaffer`, rooted at the Drive folder. Replace files on Drive in place (Manage versions → Upload new version): a second copy gets a new id and breaks updates.
+
 ## Stack
 
 - Tauri 2, Vue 3, Pinia, Vue Router

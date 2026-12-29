@@ -6,7 +6,7 @@ This file is for AI coding agents and humans contributing. Read [README.md](READ
 
 An offline football club manager for the desktop. Tauri 2 (Rust, SQLite) with a Vue 3 + Pinia UI; the simulation engine is TypeScript in `src/engine/`.
 
-- Standalone desktop app: no server-side code, no external services, no network calls.
+- Standalone desktop app: no server-side code or external services. The only network call is Check for updates (`src-tauri/src/update.rs`), and only when the user presses it.
 - Desktop only: no localStorage or web fallback. Data goes to SQLite through Tauri.
 - Clubs are fictional. Do not scrape Transfermarkt and do not call this "Football Manager".
 
@@ -24,8 +24,11 @@ src/
   data/seed/       Club catalog seed (clubs.json)
   router/          Vue Router routes
   styles/          Global CSS (base.css)
+scripts/           bump-version.mjs, release.mjs (maintainer release)
+docs/brand/        Logo source (icon.svg)
 src-tauri/
   src/commands/    Tauri commands (saves.rs, settings.rs)
+  src/update.rs    Check for updates from the Drive folder
   src/db/          SQLite: catalog.sqlite + saves/{uuid}.sqlite
   tauri.conf.json  App config (name, identifier, version)
 ```
@@ -72,6 +75,7 @@ Engine facts to keep intact:
 ## Do and don't
 
 - Keep it offline and desktop-only. No new network calls, servers or analytics.
+- Logo changes go in `docs/brand/icon.svg`; export the icons with `npx tauri icon`, never edit the PNGs.
 - No new dependencies without a reason in the pull request.
 - Never commit build output (`dist/`, `src-tauri/target/`), `node_modules/`, `.env` files, keys or local save data.
 - Don't bump versions or edit the version in `package.json` / `tauri.conf.json`.
@@ -90,4 +94,4 @@ Target `master`. Keep them small and focused. Describe what changed, why, and ho
 
 ## Releases
 
-Maintainer only. There is no release process documented yet; see [CONTRIBUTING.md](CONTRIBUTING.md) for building the app locally.
+Maintainer only: `npm run release` publishes to the "Gaffer updates" Drive folder. Never change the update file id in `src-tauri/src/update.rs`. See [CONTRIBUTING.md](CONTRIBUTING.md).

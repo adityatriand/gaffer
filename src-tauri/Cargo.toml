@@ -1,6 +1,6 @@
 [package]
 name = "gaffer"
-version = "0.2.0"
+version = "0.3.0"
 description = "Offline football club manager desktop"
 authors = ["Gaffer"]
 edition = "2021"

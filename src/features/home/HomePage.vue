@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import Modal from "../../components/Modal.vue";
+import LobbyScene from "../../components/three/LobbyScene.vue";
+import { useNight } from "../../three/useNight";
 import { LEAGUES, SEED_CLUBS, leagueById, leagueStartProfile } from "../../engine";
 import { useSaveStore } from "../../store/saveStore";
 import { useUiStore } from "../../store/uiStore";
@@ -14,6 +16,8 @@ const managerName = ref("Aditya");
 const clubId = ref(SEED_CLUBS[0].id);
 const leagueId = ref(LEAGUES[0].id);
 const query = ref("");
+const difficulty = ref<"easy" | "normal" | "hard">("normal");
+const DIFFICULTIES = ["easy", "normal", "hard"] as const;
 
 const league = computed(() => leagueById(leagueId.value));
 const startProfile = computed(() => leagueStartProfile(leagueId.value));
@@ -29,6 +33,10 @@ const clubs = computed(() => {
 const careerSlots = computed(() =>
   [...save.saves].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))),
 );
+
+// The backdrop wears the latest career's colours; night under the dark theme.
+const sceneColor = computed(() => (careerSlots.value[0] ? clubColor(careerSlots.value[0].userClubId) : "#1f9d55"));
+const night = useNight();
 
 function clubShort(id: string) {
   return SEED_CLUBS.find((c) => c.id === id)?.shortName ?? id.slice(0, 3).toUpperCase();
@@ -83,6 +91,7 @@ async function start() {
         userClubId: clubId.value,
         managerName: managerName.value,
         leagueId: leagueId.value,
+        difficulty: difficulty.value,
       }),
   });
   if (ok) {
@@ -94,75 +103,61 @@ async function start() {
 
 <template>
   <section class="lobby">
-    <header class="lobby-head">
-      <div class="lobby-head__copy">
-        <h1 class="page-title">{{ ui.t("home.title") }}</h1>
-        <p class="lede">{{ ui.t("home.lede") }}</p>
+    <LobbyScene :color="sceneColor" :capacity="16000" :night="night" />
+    <div class="lobby__shade" />
+    <aside class="lobby-panel">
+      <div class="lobby-panel__brand">
+        <img src="/logo.svg" alt="" />
+        <div>
+          <strong>GAFFER</strong>
+          <span>{{ ui.t("splash.tagline") }}</span>
+        </div>
       </div>
-      <button
-        v-if="careerSlots.length"
-        class="btn lobby-head__cta"
-        type="button"
-        @click="newOpen = true"
-      >
-        {{ ui.t("home.newCareer") }}
-      </button>
-    </header>
 
-    <p v-if="save.error" class="error">{{ save.error }}</p>
+      <div class="lobby-panel__head">
+        <h1>{{ ui.t("home.title") }}</h1>
+        <p>{{ careerSlots.length ? ui.t("home.lede") : ui.t("home.empty") }}</p>
+      </div>
 
-    <div v-if="!careerSlots.length" class="lobby-empty">
-      <p class="lobby-empty__mark">Gaffer</p>
-      <h2>{{ ui.t("home.emptyTitle") }}</h2>
-      <p class="lede">{{ ui.t("home.empty") }}</p>
-      <button class="btn" type="button" @click="newOpen = true">{{ ui.t("home.newCareer") }}</button>
-    </div>
+      <p v-if="save.error" class="error">{{ save.error }}</p>
 
-    <ul v-else class="career-grid" role="list">
-      <li
-        v-for="(slot, index) in careerSlots"
-        :key="slot.id"
-        class="career-card"
-        :class="{ 'career-card--primary': index === 0 }"
-        :style="{ '--club-color': clubColor(slot.userClubId) }"
-      >
-        <button
-          class="career-card__hit"
-          type="button"
-          :disabled="save.busy"
-          :aria-label="`${ui.t('home.load')} ${slot.userClubName}`"
-          @click="openSave(slot.id)"
-        >
-          <span
-            class="career-card__crest"
-            :style="{ background: clubColor(slot.userClubId), color: crestInk(slot.userClubId) }"
+      <ul v-if="careerSlots.length" class="career-list" role="list">
+        <li v-for="(slot, index) in careerSlots" :key="slot.id" class="career-row">
+          <button
+            class="career-row__hit"
+            type="button"
+            :disabled="save.busy"
+            :aria-label="`${ui.t('home.load')} ${slot.userClubName}`"
+            @click="openSave(slot.id)"
           >
-            {{ clubShort(slot.userClubId) }}
-          </span>
-          <strong class="career-card__club">{{ slot.userClubName }}</strong>
-          <span class="career-card__manager">{{ slot.managerName }}</span>
-          <span class="career-card__meta">S{{ slot.season }} · D{{ slot.day }}</span>
-          <span class="career-card__action">
-            {{ index === 0 ? ui.t("home.continue") : ui.t("home.load") }}
-          </span>
-        </button>
-        <button
-          class="career-card__delete"
-          type="button"
-          :disabled="save.busy"
-          :title="ui.t('home.delete')"
-          :aria-label="`${ui.t('home.delete')} ${slot.userClubName}`"
-          @click="remove(slot.id)"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M9 3h6l1 2h4v2H4V5h4l1-2Zm1 6h2v9h-2V9Zm4 0h2v9h-2V9ZM7 9h2v9H7V9Zm-1 12h12l1-11H5l1 11Z"
-            />
-          </svg>
-        </button>
-      </li>
-    </ul>
+            <span class="career-row__crest" :style="{ background: clubColor(slot.userClubId), color: crestInk(slot.userClubId) }">
+              {{ clubShort(slot.userClubId) }}
+            </span>
+            <span class="career-row__text">
+              <strong>{{ slot.userClubName }}</strong>
+              <small>{{ slot.managerName }} · {{ ui.t("home.seasonDay", { season: slot.season, day: slot.day }) }}</small>
+            </span>
+            <span class="career-row__go" :class="{ 'is-primary': index === 0 }">
+              {{ index === 0 ? ui.t("home.continue") : ui.t("home.load") }}
+            </span>
+          </button>
+          <button
+            class="career-row__delete"
+            type="button"
+            :disabled="save.busy"
+            :title="ui.t('home.delete')"
+            :aria-label="`${ui.t('home.delete')} ${slot.userClubName}`"
+            @click="remove(slot.id)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2Zm1 6h2v9h-2V9Zm4 0h2v9h-2V9ZM7 9h2v9H7V9Zm-1 12h12l1-11H5l1 11Z" />
+            </svg>
+          </button>
+        </li>
+      </ul>
+
+      <button class="btn lobby-panel__new" type="button" @click="newOpen = true">{{ ui.t("home.newCareer") }}</button>
+    </aside>
 
     <Modal :open="newOpen" :title="ui.t('home.modalTitle')" @close="newOpen = false">
       <div class="career-form">
@@ -184,6 +179,22 @@ async function start() {
               <strong>{{ item.name }}</strong>
               <span>{{ ui.t("home.clubsDrop", { size: item.size, drop: item.relegationSpots }) }}</span>
               <small>{{ item.blurb }}</small>
+            </button>
+          </div>
+        </div>
+        <div class="career-form__block">
+          <p class="lede">{{ ui.t("home.difficulty") }}</p>
+          <div class="league-pick">
+            <button
+              v-for="level in DIFFICULTIES"
+              :key="level"
+              type="button"
+              class="league-chip"
+              :class="{ 'is-selected': difficulty === level }"
+              @click="difficulty = level"
+            >
+              <strong>{{ ui.t(`difficulty.${level}`) }}</strong>
+              <small>{{ ui.t(`difficulty.${level}Note`) }}</small>
             </button>
           </div>
         </div>

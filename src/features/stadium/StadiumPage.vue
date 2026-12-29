@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import ComboBox from "../../components/ComboBox.vue";
 import ConsultantNotes from "../../components/ConsultantNotes.vue";
 import DeskHead from "../../components/DeskHead.vue";
 import ProposalPanel from "../../components/ProposalPanel.vue";
+import StadiumScene from "../../components/three/StadiumScene.vue";
+import { useNight } from "../../three/useNight";
 import {
   canDoGroundWorks,
   canExpandStadium,
@@ -30,6 +32,10 @@ const expandOk = computed(() =>
 );
 const capacityCap = computed(() => (club.value ? stadiumCapacityCap(club.value) : 0));
 const notes = computed(() => (save.state ? stadiumConsultantNotes(save.state) : []));
+const night = useNight();
+// Toggle to see the ground after the next expansion (+2,000 seats) before pitching it to the board.
+const preview = ref(false);
+const shownCapacity = computed(() => (club.value ? club.value.stadiumCapacity + (preview.value ? 2000 : 0) : 0));
 
 function tip(action: StaffAdvice["action"]) {
   return notes.value.find((n) => n.action === action);
@@ -122,6 +128,15 @@ async function followGround(note: StaffAdvice) {
         </div>
       </template>
     </DeskHead>
+    <div class="scene-card card">
+      <StadiumScene :color="save.userClub?.color ?? '#1f9d55'" :capacity="shownCapacity" :night="night" />
+      <div class="scene-card__bar">
+        <span>{{ preview ? ui.t("ground.previewing", { seats: shownCapacity.toLocaleString() }) : ui.t("ground.today", { seats: shownCapacity.toLocaleString() }) }}</span>
+        <button class="btn secondary" type="button" :disabled="!preview && club.stadiumCapacity + 2000 > capacityCap" @click="preview = !preview">
+          {{ preview ? ui.t("ground.showToday") : ui.t("ground.showAfter") }}
+        </button>
+      </div>
+    </div>
     <p v-if="!worksOpen" class="lede">{{ ui.t("ground.windowClosed") }}</p>
     <ConsultantNotes desk="stadium" @follow="followGround" />
     <p v-if="save.error" class="error">{{ save.error }}</p>

@@ -3,12 +3,13 @@ import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import ComboBox from "../../components/ComboBox.vue";
 import ConsultantNotes from "../../components/ConsultantNotes.vue";
+import FigureScene from "../../components/three/FigureScene.vue";
+import { useNight } from "../../three/useNight";
 import {
   askingFee,
   displayOvr,
   displayPotential,
   isOutOfContract,
-  overall,
   releaseSettlement,
   remainingContractYears,
   shirtLabel,
@@ -42,13 +43,73 @@ const groupOptions = computed(() => [
   { value: "inj", label: ui.t("squad.inj") },
 ]);
 
-const glossary = computed(() => [
-  { key: "OVR", name: ui.t("glossary.ovr.name"), body: ui.t("glossary.ovr.body") },
-  { key: "FIT", name: ui.t("glossary.fit.name"), body: ui.t("glossary.fit.body") },
-  { key: "MOR", name: ui.t("glossary.mor.name"), body: ui.t("glossary.mor.body") },
-  { key: "FORM", name: ui.t("glossary.form.name"), body: ui.t("glossary.form.body") },
-  { key: "PA", name: ui.t("glossary.pa.name"), body: ui.t("glossary.pa.body") },
+const night = useNight();
+
+// Column headers carry the old glossary text as tooltips.
+type SortKey = "shirt" | "name" | "position" | "age" | "ovr" | "pa" | "fitness" | "morale" | "form" | "value" | "wage";
+const columns = computed<{ key: SortKey; label: string; tip?: string; num?: boolean }[]>(() => [
+  { key: "shirt", label: "#", num: true },
+  { key: "name", label: ui.t("squad.col.name") },
+  { key: "position", label: ui.t("squad.col.pos") },
+  { key: "age", label: ui.t("squad.col.age"), num: true },
+  { key: "ovr", label: "OVR", tip: ui.t("glossary.ovr.body"), num: true },
+  { key: "pa", label: "PA", tip: ui.t("glossary.pa.body"), num: true },
+  { key: "fitness", label: "FIT", tip: ui.t("glossary.fit.body"), num: true },
+  { key: "morale", label: "MOR", tip: ui.t("glossary.mor.body"), num: true },
+  { key: "form", label: "FORM", tip: ui.t("glossary.form.body"), num: true },
+  { key: "value", label: ui.t("squad.value"), num: true },
+  { key: "wage", label: ui.t("squad.wage"), num: true },
 ]);
+const sortKey = ref<SortKey>("ovr");
+const sortDesc = ref(true);
+const POS_ORDER = { GK: 0, DF: 1, MF: 2, FW: 3 };
+
+function sortValue(p: Player, key: SortKey): number | string {
+  switch (key) {
+    case "shirt": return p.shirtNumber ?? 99;
+    case "name": return p.name;
+    case "position": return POS_ORDER[p.position];
+    case "ovr": return displayOvr(p);
+    case "pa": return displayPotential(p);
+    default: return p[key];
+  }
+}
+
+function sortBy(key: SortKey) {
+  if (sortKey.value === key) sortDesc.value = !sortDesc.value;
+  else {
+    sortKey.value = key;
+    sortDesc.value = !["shirt", "name", "position"].includes(key);
+  }
+}
+
+const selectedId = ref<string>();
+const selected = computed(() => save.userPlayers.find((p) => p.id === selectedId.value) ?? sorted.value[0]);
+
+const attributes = computed(() => {
+  const p = selected.value;
+  if (!p) return [];
+  const keys = (p.position === "GK"
+    ? ["goalkeeping", "physical", "passing", "pace", "defending", "dribbling"]
+    : ["pace", "shooting", "passing", "dribbling", "defending", "physical"]) as (keyof Player)[];
+  return keys.map((key) => ({ key, label: ui.t(`squad.attr.${key}`), value: Number(p[key]) }));
+});
+
+// A stable look per player, so the same man keeps his face.
+function seedOf(id: string) {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return Math.abs(h);
+}
+
+const sorted = computed(() =>
+  [...filtered.value].sort((a, b) => {
+    const x = sortValue(a, sortKey.value);
+    const y = sortValue(b, sortKey.value);
+    const cmp = typeof x === "string" ? x.localeCompare(String(y)) : x - (y as number);
+    return sortDesc.value ? -cmp : cmp;
+  }),
+);
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase();
@@ -162,116 +223,110 @@ function formLabel(n: number) {
 
 <template>
   <section v-if="save.state" class="squad">
-    <header class="office__head">
-      <div>
-        <p class="office__kicker">{{ ui.t("squad.registered", { n: save.userPlayers.length }) }}</p>
-        <h1 class="page-title">{{ ui.t("squad.title") }}</h1>
-      </div>
-    </header>
-    <p class="lede">
-      {{ ui.t("squad.lede") }}
-    </p>
     <ConsultantNotes :kinds="['start']" @follow="followPlayerAdvice" />
     <ConsultantNotes desk="marketing" :kinds="['sell', 'hold']" @follow="followMarketingAdvice" />
     <p v-if="save.error" class="error">{{ save.error }}</p>
 
-    <div class="glossary">
-      <article v-for="g in glossary" :key="g.key" class="glossary__item">
-        <strong>{{ g.key }}</strong>
-        <span>{{ g.name }}</span>
-        <p>{{ g.body }}</p>
-      </article>
-    </div>
-
-    <div class="squad__filters">
-      <div class="field" style="margin: 0">
-        <label>{{ ui.t("common.search") }}</label>
-        <input v-model="query" type="search" :placeholder="ui.t('squad.searchPh')" />
-      </div>
+    <div class="toolbar">
+      <input v-model="query" class="toolbar__search" type="search" :placeholder="ui.t('squad.searchPh')" :aria-label="ui.t('common.search')" />
       <ComboBox v-model="pos" :label="ui.t('squad.position')" :options="posOptions" :searchable="false" />
       <ComboBox v-model="group" :label="ui.t('squad.group')" :options="groupOptions" :searchable="false" />
+      <span class="toolbar__count">{{ ui.t("squad.registered", { n: save.userPlayers.length }) }}</span>
     </div>
 
-    <p v-if="!filtered.length" class="lede">{{ ui.t("squad.empty") }}</p>
-    <div v-else class="player-grid">
-      <article
-        v-for="p in filtered"
-        :key="p.id"
-        class="player-card"
-        :class="{
-          'player-card--xi': p.isStarter,
-          'player-card--inj': p.injuredDays > 0,
-          'player-card--tired': p.injuredDays <= 0 && p.fitness < 65,
-        }"
-      >
-        <header class="player-card__top">
-          <span class="player-card__pos" :class="`player-card__pos--${p.position.toLowerCase()}`">{{ p.position }}</span>
+    <div class="squad__layout">
+      <div class="card squad__table">
+        <p v-if="!sorted.length" class="lede">{{ ui.t("squad.empty") }}</p>
+        <table v-else class="table table--sortable">
+          <thead>
+            <tr>
+              <th
+                v-for="col in columns"
+                :key="col.key"
+                :class="{ num: col.num, 'is-sorted': sortKey === col.key }"
+                :title="col.tip"
+                @click="sortBy(col.key)"
+              >
+                {{ col.label }}<span v-if="sortKey === col.key" class="sort-mark">{{ sortDesc ? "▾" : "▴" }}</span>
+              </th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="p in sorted"
+              :key="p.id"
+              :class="{ 'is-selected': selected?.id === p.id }"
+              @click="selectedId = p.id"
+            >
+              <td class="num muted">{{ shirtLabel(p) }}</td>
+              <td><strong>{{ p.name }}</strong></td>
+              <td><span class="pos-chip" :class="`pos-chip--${p.position.toLowerCase()}`">{{ p.position }}</span></td>
+              <td class="num">{{ p.age }}</td>
+              <td class="num"><strong>{{ displayOvr(p) }}</strong></td>
+              <td class="num muted">{{ displayPotential(p) }}</td>
+              <td class="num"><span class="meter"><i :class="tone(p.fitness)" :style="{ width: Math.round(p.fitness) + '%' }" /></span>{{ Math.round(p.fitness) }}</td>
+              <td class="num"><span class="meter"><i :class="tone(p.morale)" :style="{ width: Math.round(p.morale) + '%' }" /></span>{{ Math.round(p.morale) }}</td>
+              <td class="num">{{ p.form }}</td>
+              <td class="num">{{ money(p.value) }}</td>
+              <td class="num muted">{{ money(p.wage) }}</td>
+              <td class="squad__flags">
+                <span v-if="p.isStarter" class="badge">XI</span>
+                <span v-if="p.listedForSale" class="badge">{{ ui.t("squad.listed") }}</span>
+                <span v-if="p.injuredDays > 0" class="badge warn">{{ ui.t("tactics.inj", { n: p.injuredDays }) }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <aside v-if="selected" class="card squad__detail">
+        <div class="squad__figure">
+          <FigureScene
+            :look="{ shirt: selected.position === 'GK' ? '#e8b923' : save.userClub?.color ?? '#1f9d55', shorts: selected.position === 'GK' ? '#1b1f26' : '#ffffff' }"
+            :seed="seedOf(selected.id)"
+            :night="night"
+          />
+          <span class="squad__shirt">{{ shirtLabel(selected) }}</span>
+        </div>
+        <header class="squad__who">
+          <span class="pos-chip" :class="`pos-chip--${selected.position.toLowerCase()}`">{{ selected.position }}</span>
           <div>
-            <strong><span class="shirt-no">{{ shirtLabel(p) }}</span> {{ p.name }}</strong>
-            <p>{{ p.age }} · {{ p.nationality }}</p>
+            <h2>{{ selected.name }}</h2>
+            <p>{{ selected.age }} · {{ selected.nationality }} · {{ contractLine(selected) }}</p>
           </div>
-          <span v-if="p.isStarter" class="badge">XI</span>
-          <span v-if="p.listedForSale" class="badge">{{ ui.t("squad.listed") }}</span>
-          <span v-if="p.injuredDays > 0" class="badge warn">{{ ui.t("tactics.inj", { n: p.injuredDays }) }}</span>
-          <span v-else-if="p.fitness < 65" class="badge warn">{{ ui.t("tactics.tired", { n: Math.round(p.fitness) }) }}</span>
+          <div class="squad__ovr"><strong>{{ displayOvr(selected) }}</strong><span>PA {{ displayPotential(selected) }}</span></div>
         </header>
 
-        <div class="player-card__ovr">
-          <span>OVR</span>
-          <strong>{{ displayOvr(p) }}</strong>
-          <em>PA {{ displayPotential(p) }} · CA {{ overall(p) }}/20</em>
-        </div>
+        <h3>{{ ui.t("squad.attributes") }}</h3>
+        <ul class="attr-list">
+          <li v-for="a in attributes" :key="a.key">
+            <span>{{ a.label }}</span>
+            <span class="attr-list__bar"><i :class="tone(a.value, 20)" :style="{ width: (a.value / 20) * 100 + '%' }" /></span>
+            <strong>{{ a.value }}</strong>
+          </li>
+        </ul>
 
-        <div class="player-card__bars">
-          <div>
-            <span title="How fresh the body is for 90 minutes">FIT {{ Math.round(p.fitness) }}</span>
-            <div class="pulse__bar"><i :class="tone(p.fitness)" :style="{ width: Math.round(p.fitness) + '%' }" /></div>
-          </div>
-          <div>
-            <span title="Dressing-room mood. Wins lift it, losses drop it">MOR {{ Math.round(p.morale) }}</span>
-            <div class="pulse__bar"><i :class="tone(p.morale)" :style="{ width: Math.round(p.morale) + '%' }" /></div>
-          </div>
-          <div>
-            <span title="Recent performances, 1–20">FORM {{ p.form }} · {{ formLabel(p.form) }}</span>
-            <div class="pulse__bar"><i :class="tone(p.form, 20)" :style="{ width: Math.round((p.form / 20) * 100) + '%' }" /></div>
-          </div>
-        </div>
-
-        <dl class="player-card__meta">
-          <div><dt>{{ ui.t("squad.wage") }}</dt><dd>{{ money(p.wage) }}</dd></div>
-          <div><dt>{{ ui.t("squad.value") }}</dt><dd>{{ money(p.value) }}</dd></div>
-          <div><dt>{{ ui.t("squad.contract") }}</dt><dd>{{ contractLine(p) }}</dd></div>
-          <div><dt>{{ ui.t("diet.sharp") }}</dt><dd>{{ Math.round(p.sharpness) }}</dd></div>
+        <h3>{{ ui.t("squad.condition") }}</h3>
+        <dl class="squad__facts">
+          <div><dt>FIT</dt><dd>{{ Math.round(selected.fitness) }}</dd></div>
+          <div><dt>MOR</dt><dd>{{ Math.round(selected.morale) }}</dd></div>
+          <div><dt>FORM</dt><dd>{{ selected.form }} · {{ formLabel(selected.form) }}</dd></div>
+          <div><dt>{{ ui.t("diet.sharp") }}</dt><dd>{{ Math.round(selected.sharpness) }}</dd></div>
+          <div><dt>{{ ui.t("squad.value") }}</dt><dd>{{ money(selected.value) }}</dd></div>
+          <div><dt>{{ ui.t("squad.wage") }}</dt><dd>{{ money(selected.wage) }}</dd></div>
         </dl>
-        <div class="player-card__actions">
-          <button
-            v-if="!p.listedForSale && !p.loanedFromClubId"
-            class="btn"
-            type="button"
-            :disabled="save.busy"
-            @click="listForSale(p.id)"
-          >
+
+        <div class="squad__actions">
+          <button v-if="!selected.listedForSale && !selected.loanedFromClubId" class="btn" type="button" :disabled="save.busy" @click="listForSale(selected.id)">
             {{ ui.t("squad.trySell") }}
           </button>
-          <button
-            v-else-if="p.listedForSale"
-            class="btn secondary"
-            type="button"
-            :disabled="save.busy"
-            @click="unlist(p.id)"
-          >
+          <button v-else-if="selected.listedForSale" class="btn secondary" type="button" :disabled="save.busy" @click="unlist(selected.id)">
             {{ ui.t("squad.unlist") }}
           </button>
-          <button
-            class="btn danger"
-            type="button"
-            :disabled="save.busy"
-            @click="release(p.id)"
-          >
-            {{ ui.t("squad.release") }}
-          </button>
+          <button class="btn danger" type="button" :disabled="save.busy" @click="release(selected.id)">{{ ui.t("squad.release") }}</button>
         </div>
-      </article>
+      </aside>
     </div>
   </section>
 </template>

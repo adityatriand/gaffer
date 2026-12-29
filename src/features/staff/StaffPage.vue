@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import DeskHead from "../../components/DeskHead.vue";
+import FigureScene from "../../components/three/FigureScene.vue";
+import { useNight } from "../../three/useNight";
 import { hiredOf, STAFF_DESKS, STAFF_MARKET_PER_DESK, staffWageBill, type StaffDesk } from "../../engine";
 import { money } from "../../lib/format";
 import { useSaveStore } from "../../store/saveStore";
@@ -9,6 +11,13 @@ import { useUiStore } from "../../store/uiStore";
 const save = useSaveStore();
 const ui = useUiStore();
 const activeDesk = ref<StaffDesk>("assistant");
+const night = useNight();
+
+function seedOf(id: string) {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return Math.abs(h);
+}
 
 const hiredCount = computed(() => (save.state ? save.state.staff?.length ?? 0 : 0));
 const bill = computed(() => (save.state ? staffWageBill(save.state) : 0));
@@ -89,6 +98,13 @@ async function fire(desk: StaffDesk) {
       </aside>
 
       <article class="card staff-panel">
+        <div v-if="selected.head" class="staff-panel__figure">
+          <FigureScene
+            :look="{ shirt: save.userClub?.color ?? '#1f9d55', role: selected.desk === 'assistant' || selected.desk === 'match' ? 'coach' : 'staff' }"
+            :seed="seedOf(selected.head.id)"
+            :night="night"
+          />
+        </div>
         <header class="staff-panel__head">
           <div>
             <p class="desk-head__kicker">{{ ui.t(`staff.role.${selected.desk}`) }}</p>

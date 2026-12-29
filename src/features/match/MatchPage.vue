@@ -3,6 +3,8 @@ import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import ComboBox from "../../components/ComboBox.vue";
 import HeadToHeadCard from "../../components/HeadToHeadCard.vue";
+import MatchScene from "../../components/three/MatchScene.vue";
+import { useNight } from "../../three/useNight";
 import {
   adviceNeedsAction,
   competitionLabel,
@@ -33,6 +35,16 @@ const onId = ref<string | null>(null);
 const logEl = ref<HTMLElement | null>(null);
 
 const live = computed(() => save.liveMatch);
+const night = useNight();
+const KEY_MOMENTS = new Set(["shot", "goal", "save", "miss", "corner"]);
+// The newest key moment for the 3D view to act out.
+const lastMoment = computed(() => {
+  const m = live.value;
+  if (!m) return undefined;
+  const ev = [...m.events].reverse().find((e) => KEY_MOMENTS.has(e.kind));
+  if (!ev) return undefined;
+  return { id: ev.id, kind: ev.kind, side: ev.clubId === m.homeClubId ? ("home" as const) : ("away" as const) };
+});
 const playing = computed(() => live.value?.status === "live");
 const stoppage = computed(() => live.value?.status === "dead" || live.value?.status === "ht");
 
@@ -348,6 +360,17 @@ onUnmounted(stopTimer);
         </div>
       </article>
 
+      <div class="scene-card card match-scene">
+        <MatchScene
+          :home-color="homeClub.color"
+          :away-color="awayClub.color"
+          :home-formation="live.homeFormation"
+          :away-formation="live.awayFormation"
+          :capacity="homeClub.stadiumCapacity"
+          :night="night"
+          :event="lastMoment"
+        />
+      </div>
       <p v-if="attention" class="banner-alert">{{ attention }}</p>
       <article v-if="dugoutTip" class="card staff-card" style="margin-bottom: 0.85rem">
         <p class="desk-head__kicker">{{ dugoutTip.staffTitle }} · {{ dugoutTip.staffName }}</p>

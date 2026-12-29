@@ -17,7 +17,10 @@ src/
   engine/          Game logic, pure TypeScript (match sim, league, cups, transfers, club ops)
   engine/__tests__ Vitest unit tests for the engine
   features/        One folder per screen (office, squad, tactics, match, transfers, ...)
-  components/      Shared UI (Modal, ComboBox, ConfirmDialog, briefing and inbox modals)
+  components/      Shared UI (Modal, ComboBox, ConfirmDialog, briefing and inbox modals, SplashScreen)
+  components/three/ Vue wrappers for 3D scenes (LobbyScene, StadiumScene, FigureScene, MatchScene)
+  three/           Three.js building blocks: stage (renderer + loop), pitch, stadium, person, useNight
+  navigation.ts    Sidebar areas and their pages (top-bar tabs)
   store/           Pinia stores (saveStore.ts, uiStore.ts)
   lib/ipc/         The only place that calls Tauri invoke (saves.ts, settings.ts)
   i18n/            UI strings (messages.ts) and advice copy
@@ -51,6 +54,9 @@ npm run type-check  # vue-tsc
 For Rust, SQLite or IPC changes also run `cd src-tauri && cargo test`, and check the change in `npm run dev:app`. Restart the Tauri app after adding Rust settings commands.
 
 ## Conventions and patterns
+
+- Styling: one global stylesheet (`src/styles/base.css`) driven by colour tokens on `:root` (light) and `:root[data-theme="dark"]`. Never hard-code colours in rules; use the tokens or `color-mix()` with them so both themes work.
+- 3D: build scenes from `src/three/` (low-poly, drawn in code, no model files). Every scene goes through `createStage`, which pauses when hidden, honours Reduce Motion and frees its GL context on dispose. The engine has no player positions; 3D match moments are staged from formation slots.
 
 - Game rules live in `src/engine/` (pure TS, unit-tested). The UI must not invent match or league rules inline. New engine logic gets a test in `src/engine/__tests__/`.
 - Randomness in the engine is seeded and deterministic (`src/engine/rng.ts`, Mulberry32). Do not use `Math.random` in engine code.

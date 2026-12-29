@@ -63,6 +63,17 @@ You are the gaffer: you run the club, not a single player. Pick a squad, set the
 - Buy, loan or trade players during the summer and winter windows.
 - New free agents appear as the calendar moves on, and other clubs make bids for your players.
 
+### Difficulty
+
+- Easy, Normal or Hard when you start a career. Rival clubs are rated, paid and improve on the same rules as you; difficulty shifts their strength and money, and how much sponsors pay you.
+- Players develop and age every season, and computer clubs sign free agents at the end of each transfer window.
+
+### Look and feel
+
+- Live low-poly 3D: your stadium (the stands grow as you expand it), players in your kit, the coach and staff, and the match itself, with key moments acted out on a 3D pitch.
+- Light theme by default, with Dark and "Match macOS". The 3D scenes switch to floodlit night in the dark theme.
+- A short animated splash with a whistle as you open the app.
+
 ### Language
 
 - English or Bahasa Indonesia.

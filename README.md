@@ -6,7 +6,7 @@
 
 <p align="center">
 
-![Version](https://img.shields.io/badge/version-0.3.0-2ea44f)
+![Version](https://img.shields.io/badge/version-0.3.1-2ea44f)
 ![Platform](https://img.shields.io/badge/platform-macOS-1b1b2f?logo=apple&logoColor=white)
 ![Offline](https://img.shields.io/badge/works-offline-2ea44f)
 ![License](https://img.shields.io/badge/license-MIT-blue)

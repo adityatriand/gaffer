@@ -11,7 +11,7 @@ const canvas = ref<HTMLCanvasElement>();
 let stage: Stage | undefined;
 
 function build() {
-  stage?.dispose();
+  stage?.dispose(false);
   if (!canvas.value) return;
   stage = createStage(canvas.value, { night: props.night });
   const { scene, camera, onTick } = stage;

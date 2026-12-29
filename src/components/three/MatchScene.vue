@@ -24,6 +24,7 @@ const props = defineProps<{
 const canvas = ref<HTMLCanvasElement>();
 let stage: Stage | undefined;
 let react: ((kind: MatchEventKind, side: Side) => void) | undefined;
+let reform: (() => void) | undefined;
 
 type Man = { person: Person; base: THREE.Vector3; slot: FormationSlot; side: Side; phase: number };
 
@@ -36,7 +37,7 @@ function toPitch(slot: FormationSlot, side: Side) {
 }
 
 function build() {
-  stage?.dispose();
+  stage?.dispose(false);
   if (!canvas.value) return;
   stage = createStage(canvas.value, { night: props.night });
   const { scene, camera, onTick } = stage;
@@ -59,6 +60,19 @@ function build() {
       men.push({ person, base, slot, side, phase: i * 1.7 });
     });
   }
+
+  // A formation change mid-match: players jog to their new slots (the tick loop lerps toward `base`).
+  reform = () => {
+    for (const side of ["home", "away"] as const) {
+      const slots = formationSlots(side === "home" ? props.homeFormation : props.awayFormation);
+      const team = men.filter((m) => m.side === side);
+      team.forEach((m, i) => {
+        const slot = slots[i] ?? m.slot;
+        m.slot = slot;
+        m.base = toPitch(slot, side);
+      });
+    }
+  };
 
   const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true }));
   ball.castShadow = true;
@@ -151,7 +165,8 @@ function build() {
 }
 
 onMounted(build);
-watch(() => [props.homeColor, props.awayColor, props.homeFormation, props.awayFormation, props.night], build);
+watch(() => [props.homeColor, props.awayColor, props.night], build);
+watch(() => [props.homeFormation, props.awayFormation], () => reform?.());
 watch(() => props.event?.id, () => props.event && react?.(props.event.kind, props.event.side));
 onBeforeUnmount(() => stage?.dispose());
 </script>

@@ -6,7 +6,8 @@ export type Stage = {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   onTick: (fn: Tick) => void;
-  dispose: () => void;
+  /** `final`: the canvas is going away, so free the GL context. Rebuilding on the same canvas must keep it. */
+  dispose: (final?: boolean) => void;
 };
 
 // Renderer, camera, lights and the render loop for one canvas. The loop pauses while the window is hidden;
@@ -71,7 +72,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: { night: boolean })
     scene,
     camera,
     onTick: (fn) => ticks.push(fn),
-    dispose() {
+    dispose(final = true) {
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", onVisibility);
       observer.disconnect();
@@ -85,8 +86,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: { night: boolean })
         }
       });
       renderer.dispose();
-      // Free the GL context now; WebKit caps live contexts and screens create one per 3D view.
-      renderer.forceContextLoss();
+      // Free the GL context now (WebKit caps live contexts), but never before a rebuild: a lost context can't be reused.
+      if (final) renderer.forceContextLoss();
     },
   };
 }
